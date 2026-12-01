@@ -89,6 +89,17 @@ lint-fix: golangci-lint ## Run golangci-lint linter and perform fixes
 lint-config: golangci-lint ## Verify golangci-lint linter configuration
 	$(GOLANGCI_LINT) config verify
 
+##@ kube-ovn bump
+
+.PHONY: bump
+bump: ## Bump to a new upstream kube-ovn release, e.g. make bump TO=v1.17.1 [FROM=v1.17.0] [CHARTS=../charts] [ARGS=--dry-run]
+	@test -n "$(TO)" || { echo "usage: make bump TO=<upstream tag> [FROM=<tag>] [CHARTS=<harvester/charts checkout>] [ARGS=--dry-run]"; exit 2; }
+	go run ./hack/bump --to $(TO) $(if $(FROM),--from $(FROM)) $(if $(CHARTS),--charts $(CHARTS)) $(ARGS)
+
+.PHONY: bump-validate
+bump-validate: ## Check that every .Values reference in internal/templates resolves to a ConfigurationSpec field
+	go run ./hack/bump validate
+
 ##@ Build
 
 .PHONY: build

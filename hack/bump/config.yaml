@@ -1,0 +1,47 @@
+# Configuration for the kubeovn bump tool (hack/bump).
+#
+# sources lists the upstream charts (paths in github.com/kubeovn/kube-ovn) the
+# operator templates in internal/templates follow. Every upstream object is
+# matched to an operator template by kind + metadata.name. When an object
+# exists in several sources, the first source listed wins.
+#
+# Most upstream -> operator value renames are learned automatically, per
+# source, by aligning the upstream chart (at --from) with internal/templates.
+# Use valueOverrides only when the report shows a value it could not translate.
+sources:
+  - name: kube-ovn
+    chart: charts/kube-ovn
+    templates: [templates]
+    # update operator +kubebuilder defaults from this chart's values.yaml
+    values: defaults
+    # upstream value path -> operator .Values path (ConfigurationSpec json path)
+    valueOverrides:
+      image.pullPolicy: imagePullPolicy
+    # values.yaml keys whose default the operator always follows, even if the
+    # operator default currently differs from the upstream --from default
+    trackUpstream:
+      - DPDK_IMAGE_TAG
+    # values.yaml keys ignored when diffing defaults (handled elsewhere)
+    ignoreValues:
+      - global.images.kubeovn.tag # set from --to via cmd/main.go
+      - global.images.natgateway.tag
+    # upstream template files the operator intentionally does not ship
+    # (changes are listed in the report as informational only)
+    ignoreFiles:
+      - post-delete-hook.yaml
+      - upgrade-ovs-ovn.yaml
+      - pre-upgrade-ovs-ovn.yaml
+
+  # The kube-ovn webhook (Deployment, Service, ValidatingWebhookConfiguration)
+  # only exists in the v2 chart.
+  - name: kube-ovn-v2
+    chart: charts/kube-ovn-v2
+    templates: [templates/webhook]
+    # the v2 chart has its own values layout: only report changes of values
+    # used by the webhook templates, never touch operator defaults from it
+    values: referenced
+    valueOverrides: {}
+    ignoreFiles:
+      # the operator serves the webhook with its own CA (.Values.caCert)
+      # instead of cert-manager
+      - certificate.yaml
